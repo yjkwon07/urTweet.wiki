@@ -1,18 +1,16 @@
-## Boilerplate
-
-- [1. Development Environment Setup](https://jbee.io/react/react-1-development-environment-setup/)
-
-### 1. Next
+## 1. Next
 
 - [참고](https://nextjs.org/docs/getting-started)
 
-### 2. TypeScript
+## 2. TypeScript
 
 - [참고](https://nextjs.org/docs/basic-features/typescript)
 
-### 3. eslint, prettier config
+## 3. eslint, prettier config
 
-### 4. Naming
+- [eslint](https://github.com/yjkwon07/urTweet/blob/main/front/.eslintrc.js)
+
+## 4. Naming
 
 - event handler naming => `handle[action][target]`
 - interface naming => `대문자로 명사`
@@ -24,7 +22,7 @@
   - boolean 데이터: `is[Action]`
 - File naming
 
-### 5. Configuration Management
+## 5. Configuration Management
 
 - Pull Request merge Rules
   - front
@@ -37,3 +35,7 @@
     - front와 back을 합친 release 브런치를 만들고 package 업데이트 및 `README.md` 업데이트
 - Commit Message Rules (or Convention)
 - Branch Strategy
+
+## 참고
+
+- [1. Development Environment Setup](https://jbee.io/react/react-1-development-environment-setup/)
