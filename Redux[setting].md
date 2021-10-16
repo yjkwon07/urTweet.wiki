@@ -128,3 +128,25 @@ import  wrapper  from  '@modules/store/configStore';
 
 export default wrapper.withRedux(App);
 ```
+
+## typings/redux.d.ts
+
+- [전체 코드](https://github.com/yjkwon07/urTweet/blob/main/front/typings/redux.d.ts)
+- redux는 타입스크립트가 내장되어 있지만, helper 함수 혹은, next-redux-wrapper로 추가 타입을 지정 해야할때, 전역으로 관리되는 type을 하나의 파일에서 지정한다.
+
+```ts
+import { ThunkAction } from '@reduxjs/toolkit';
+import 'redux';
+import { Task } from 'redux-saga';
+
+// Next Redux Toolkit Saga를 사용할때는
+// configureStore에서 강제로 sagaTask를 만들어주기 위함
+declare module 'redux' {
+  export interface Store {
+    sagaTask: Task;
+  }
+  export interface Dispatch<A extends Action = AnyAction> {
+    <T extends ThunkAction<any, any, any, any>>(action: T): T extends ThunkAction<infer K, any, any, any> ? K : never;
+  }
+}
+```
