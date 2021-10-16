@@ -18,7 +18,7 @@ const reducer = combineReducers({
 });
 ```
 
-### RootState 
+### RootState[type]
 
 - redux에서 state 타입을 항상 써야 하기 때문에 import 하지 않고 global 영역으로 declare 선언
 
@@ -59,6 +59,7 @@ import { TypedUseSelectorHook, useSelector } from 'react-redux';
 
 export const useAppSelector: TypedUseSelectorHook<RootState> = useSelector;
 ```
+
 ### useAppDispatch
 
 -  `dispatch`의 type은 `anyAction`으로 적용 되어, 그냥 일반 `useDispatch`에서 나온 타입과 동일하기 때문에, 사용자 지정 타입을 제외 했다.
@@ -123,6 +124,7 @@ export default wrapper;
 ```tsx
 import  wrapper  from  '@modules/store/configStore';
 
-...
+// ...
 
 export default wrapper.withRedux(App);
+```
