@@ -2,7 +2,7 @@
 
 - [전체코드](https://github.com/yjkwon07/urTweet/blob/main/front/modules/helper/type.d.ts)
 - helper에서 공통으로 사용하는 type 관리
-- `RequstCommonMeta` : api call에서 이루어지는 공통으로 사용되는 meta
+- `RequstCommonMeta`: api call에서 이루어지는 공통으로 사용되는 meta
 	- meta의 특성은 request마다 개별적으로 구성이 될 수 있으므로, `<M extends RequstCommonMeta>` 형식으로 사용하게 됨
 - `ActionMetaPayload`: payload, meta를 사용하는 action type
 
