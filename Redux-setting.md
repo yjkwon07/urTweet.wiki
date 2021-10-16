@@ -1,5 +1,3 @@
-# Redux-setting
-
 - `reducer`, `saga`, `store`, `type` 설정
 
 ## store/rootReducer.ts
