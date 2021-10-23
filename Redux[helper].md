@@ -192,4 +192,6 @@ function* watchRemovePost() {
 }
 ```
 
-**saga의 call함수 리턴 타입은 항상 지정해줘야하는 번거로움은 여전히 해소를 못하고 있다...** [해당 이슈](https://github.com/redux-saga/redux-saga/issues/884)
+## 한계점
+
+- **saga의 call함수 리턴 타입은 항상 지정해줘야하는 번거로움은 여전히 해소를 못하고 있다...** [해당 이슈](https://github.com/redux-saga/redux-saga/issues/884)
