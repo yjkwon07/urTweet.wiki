@@ -84,7 +84,7 @@ export const createRequestAction = <R, S, M extends RequestCommonMeta>(
 };
 ```
 
-## createRequestSaga
+## helper/createRequestSaga.ts
 
 - [전체코드](https://github.com/yjkwon07/urTweet/blob/main/front/modules/helper/createRequestSaga.ts)
 - api 요청은 `api request => api[success | failure]` 순으로 작업이 이루어진다. **(불변 흐름)**
