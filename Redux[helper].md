@@ -101,7 +101,7 @@ export const createRequestAction = <R, S, M extends RequestCommonMeta>(
  ```ts
 type PromiseAction<R, S, F, M> = {
   payload: R;
-  meta: M;
+  meta?: M;
   resolve?: (value: S) => void;
   reject?: (value: CustomAxiosError<F>) => void;
 };
@@ -109,14 +109,13 @@ type PromiseAction<R, S, F, M> = {
 export const createRequestSaga = <R, S, F, M extends RequestCommonMeta>(
   requestAction: {
     TYPE: string;
-    request: ActionMetaPayload<R, M>;
     success: ActionMetaPayload<S, M>;
     failure: ActionMetaPayload<F, M>;
   },
   requestCall: (...args: any[]) => any,
 ) => {
   return function* (action: PromiseAction<R, S, F, M>) {
-    const { actionList } = action.meta;
+    const actionList = action.meta?.actionList;
     try {
       yield put(fetchStatusAction.requestFetchStatus({ type: requestAction.TYPE, actionList }));
       const { data }: AxiosResponse<S> = yield call(requestCall, action.payload);
