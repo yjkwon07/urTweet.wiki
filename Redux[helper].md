@@ -22,15 +22,13 @@ export type ActionMetaPayload<P, M> = ActionCreatorWithPreparedPayload<[payload:
 ## helper/createRequestAsyncThunk.ts
 
 - [전체코드](https://github.com/yjkwon07/urTweet/blob/main/front/modules/helper/createRequestAsyncThunk.ts)
-- action은 순차적 방식이다. (ContextApi 같이 batch 방식이 아님)
-- api 요청후 수행(fetch)은 promise  task 영역에서 이루어지기 때문에, 해당 요청의 결과는 selector를 통해 확인 하고, useEffect, useMemo 같이 훅스를 통해 callback 함수를 호출 한다. 
+- `action`은 순차적 방식이다. **(ContextApi 같이 batch 방식이 아님)**
+- api 요청후 수행(fetch)은 `promise  task 영역`에서 이루어지기 때문에, 해당 요청의 결과는 `selector`를 통해 확인(fetchStatus[Type].status === "SUCCESS") 하고, useEffect, useMemo 같이 훅스를 통해 callback 함수를 호출 한다. 
 	- 이 훅스 안의 콜백은 어디서 해당 값이 바뀌었는지 추적을 해야하는 번거로움이 있다.
 	- 하나의 api 요청으로, 성공한 fetch후에 부가작업이 함수 handle~마다 다르게 된다면, 부가 meta 인자를 넣어줄 수 밖에 없을것이다. 하지만, 이것은 뷰를 위한 meta 작업이 되므로 삼가해야하는 코드 컨벤션이라고 생각한다.
-- 여기서 promise async-await 처럼 기다리게 하기위해, dispatch을 promise를 감싸게 해준다.
-- resolve, reject를 부가적으로 값을 던지게 하여, 해당 saga, thunk영역에서 결과 값을 해당 호출 인자로 넣게 되면, 자연스럽게 handle~ 함수안에서 부가 작업을 이루어질 수 있게 된다.
-	- redux-thunk를 사용하여 미들웨어에서 disptatch를 전달해주게 되므로, helper 모듈을 따로 만들 수 있다.
-- [resolve, reject를 안하게 된다면?](https://github.com/yjkwon07/urTweet/issues/6)
-	- 결론은 성능에서 상관없다.
+- 여기서 `promise async-await` 처럼 비동기 함수를 기다리게 하기위해, `dispatch`을 `promise`로 감싸게 해주는  helper 함수를 만들었다.
+
+### 코드 설명
 
 ```ts
 import { Dispatch } from '@reduxjs/toolkit';
@@ -45,6 +43,11 @@ export const createRequestAsyncThunk = <R, S, M>(action: ActionMetaPayload<R, M 
   };
 };
 ```
+
+- `resolve`, `reject`를 부가적으로 값을 던지게 하여, 해당 saga, thunk영역에서 결과 값을 해당 호출 인자로 넣게 되면, 자연스럽게 `handle~ 함수`안에서 **부가 작업을 이루어질 수 있게 된다.**
+	- `redux-thunk`를 사용하여 미들웨어에서 disptatch를 전달해주게 되므로, helper 모듈을 따로 만들 수 있다.
+- [resolve, reject를 안하게 된다면?](https://github.com/yjkwon07/urTweet/issues/6)
+	- **결론은 성능에서 상관없다.**
 
 ## helper/createRequestAction.ts
 
