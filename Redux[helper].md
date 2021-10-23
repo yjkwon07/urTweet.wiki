@@ -93,9 +93,9 @@ export const createRequestAction = <R, S, M extends RequestCommonMeta>(
 - 목적 코드를 한눈에 알아볼 수 있게, 해당 과정을 `하나의 제너레이터 사가 함수`를 리턴해주는 helper 함수를 만들어 `코딩 생산성`을 높여주고자 만들었다.
 - 여기서 주목할 점은 `requestCall`매개변수로 모든 함수를 받도록 하였다.
   - 해당 매개변수는 `제너레이터`, `promise 객체를 리턴하는 함수`를 모두 받고, **<S, F>타입을 가진 response 값을 리턴하도록 만들어주면 된다.** 
-  - 이 설정으로 request를 [prevFetch, successCallback, FailureCallback] 고려를 해야한다면, 제너레이러트를 만들어서 사용하고
-  -  단순 api 통신은 해당 request Fetch 요청 함수를 매개인자로 전달한다.
-  - 하나의 미들웨어 인터셉터 역할이라면 더 쉽게 와닿을듯 하다.
+  - 이 설정으로 request를 `[prevFetch, successCallback, FailureCallback]` 고려를 해야한다면, `제너레이러터`를 만들어서 사용한다.
+  -  `단순 api 통신`은 해당 `request Fetch 요청 함수`를 매개인자로 전달한다.
+  - 하나의 미들웨어 인터셉터 역할이라고 생각하면 더 쉽게 와닿을듯 하다.
  
 ### 코드 설명
  ```ts
