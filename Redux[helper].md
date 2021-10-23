@@ -158,7 +158,7 @@ export const createRequestSaga = <R, S, F, M extends RequestCommonMeta>(
   - `action.reject`: 해당 error의 전체 데이터 값을 전달한다.
 	  - side-effect를 할 때, F 타입 외의 데이터가 필요할 수 있다고 판단
 
-### [case1]. createRequestSaga의 requestCall 작업(action.resolve 전)
+### [case1]. createRequestSaga의 requestCall 작업([action.resolve | action.reject] 전)
   - 에러가 나오게 된다면 자동으로 createRequestSaga의 catch에 잡히게 된다.
  
 ```ts
