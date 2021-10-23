@@ -99,15 +99,6 @@ export const createRequestAction = <R, S, M extends RequestCommonMeta>(
  
 ### 코드 설명
  ```ts
-import { AxiosResponse } from 'axios';
-import { call, put } from 'redux-saga/effects';
-
-import { CustomAxiosError } from '@typings/type';
-import isCustomAxiosError from '@utils/isCustomAxiosError';
-
-import { fetchStatusAction } from '../fetchStatus';
-import { ActionMetaPayload, RequestCommonMeta } from './type';
-
 type PromiseAction<R, S, F, M> = {
   payload: R;
   meta?: M;
