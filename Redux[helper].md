@@ -46,8 +46,10 @@ export const createRequestAsyncThunk = <R, S, M>(action: ActionMetaPayload<R, M 
 
 - `resolve`, `reject`를 부가적으로 값을 던지게 하여, 해당 saga, thunk영역에서 결과 값을 해당 호출 인자로 넣게 되면, 자연스럽게 `handle~ 함수`안에서 **부가 작업을 이루어질 수 있게 된다.**
 	- `redux-thunk`를 사용하여 미들웨어에서 disptatch를 전달해주게 되므로, helper 모듈을 따로 만들 수 있다.
-- [resolve, reject를 안하게 된다면?](https://github.com/yjkwon07/urTweet/issues/6)
-	- **결론은 성능에서 상관없다.**
+
+### resolve, reject를 호출 안하게 된다면, 메모리 부족 현상처럼 성능에 영향이 미치지 않을까? 
+
+- [이슈 확인](https://github.com/yjkwon07/urTweet/issues/6) => **결론은 성능에서 상관없다.**
 
 ## helper/createRequestAction.ts
 
