@@ -136,14 +136,14 @@ export const createRequestSaga = <R, S, F, M extends RequestCommonMeta>(
  ```
 
  - 여기서 주목할 점은 `requestCall`매개변수로 모든 함수를 받도록 하였다.
-  - 해당 매개변수는 `제너레이터`, `promise 객체를 리턴하는 함수`를 모두 받고, **<S, F>타입을 가진 response 값을 리턴하도록 만들어주면 된다.** 
-  - 이 설정으로 request를 `[prevFetch, successCallback, FailureCallback]` 고려를 해야한다면, `제너레이러터`를 만들어서 사용한다.
-  -  `단순 api 통신`은 해당 `request Fetch 요청 함수`를 매개인자로 전달한다.
-  - 하나의 미들웨어 인터셉터 역할이라고 생각하면 더 쉽게 와닿을듯 하다.
+   - 해당 매개변수는 `제너레이터`, `promise 객체를 리턴하는 함수`를 모두 받고, **<S, F>타입을 가진 response 값을 리턴하도록 만들어주면 된다.** 
+   - 이 설정으로 request를 `[prevFetch, successCallback, FailureCallback]` 고려를 해야한다면, `제너레이러터`를 만들어서 사용한다.
+   -  `단순 api 통신`은 해당 `request Fetch 요청 함수`를 매개인자로 전달한다.
+   - 하나의 미들웨어 인터셉터 역할이라고 생각하면 더 쉽게 와닿을듯 하다.
  - `M 의 제너릭 타입`은 `RequestCommonMeta 타입`이 무조건 포함시키도록 한다.
    - `actionList`의 기능은 [해당 이슈](https://github.com/yjkwon07/urTweet/issues/7)에서 확인
 - action[resolve | reject]은 `helper/createRequestAsyncThunk.ts` 에서 만들어준 인자 값이다.
-- error처리가 가장 고민이 큰 부분이다. => 바뀔 수 있는 가능성이 높다
+- **error처리가 가장 고민이 큰 부분이다.** => 로직이 바뀔 수 있다.
   - `requestAction.failure`: 요청한 액션에서는 F 타입을 가진 값을 전달한다.
   - `fetchStatusAction.failureFetchStatus`: 해당 error의 전체 데이터 값을 전달한다.
 	  - side-effect를 할 때, F 타입 외의 데이터가 필요할 수 있다고 판단
