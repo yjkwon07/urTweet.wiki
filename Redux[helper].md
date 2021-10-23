@@ -84,12 +84,21 @@ export const createRequestAction = <R, S, M extends RequestCommonMeta>(
 };
 ```
 
-## helper/createRequestSaga.ts
+## createRequestSaga
 
 - [전체코드](https://github.com/yjkwon07/urTweet/blob/main/front/modules/helper/createRequestSaga.ts)
-- request, success, failure이 api 통신 과정에서 동시에 발생되므로, 하나의 generator 함수를 반환 해주는 helper 함수를 작성
-
-```ts
+- api 요청은 `api request => api[success | failure]` 순으로 작업이 이루어진다. **(불변 흐름)**
+- 이과정에서 `fetchStatus(reducer)`의 action을 호출하여, store를 들여다보는 컴포넌트는 현재 진행중인 fetch 상태를 들여다 볼 수 있게 해야한다.
+-  위 과정은 fetch 요청에서는 무조건 필요한 플로우가 되면서,  **반복 코드가 눈에 띄게 된다.**
+- 목적 코드를 한눈에 알아볼 수 있게, 해당 과정을 `하나의 제너레이터 사가 함수`를 리턴해주는 helper 함수를 만들어 `코딩 생산성`을 높여주고자 만들었다.
+- 여기서 주목할 점은 `requestCall`매개변수로 모든 함수를 받도록 하였다.
+  - 해당 매개변수는 `제너레이터`, `promise 객체를 리턴하는 함수`를 모두 받고, **<S, F>타입을 가진 response 값을 리턴하도록 만들어주면 된다.** 
+  - 이 설정으로 request를 [prevFetch, successCallback, FailureCallback] 고려를 해야한다면, 제너레이러트를 만들어서 사용하고
+  -  단순 api 통신은 해당 request Fetch 요청 함수를 매개인자로 전달한다.
+  - 하나의 미들웨어 인터셉터 역할이라면 더 쉽게 와닿을듯 하다.
+ 
+### 코드 설명
+ ```ts
 import { AxiosResponse } from 'axios';
 import { call, put } from 'redux-saga/effects';
 
@@ -99,46 +108,74 @@ import isCustomAxiosError from '@utils/isCustomAxiosError';
 import { fetchStatusAction } from '../fetchStatus';
 import { ActionMetaPayload, RequestCommonMeta } from './type';
 
-type PromiseAction<R, S, M> = {
+type PromiseAction<R, S, F, M> = {
   payload: R;
   meta?: M;
   resolve?: (value: S) => void;
-  reject?: (value: CustomAxiosError) => void;
+  reject?: (value: CustomAxiosError<F>) => void;
 };
 
-export const createRequestSaga = <R, S, M extends RequestCommonMeta>(
-  actionCreator: {
+export const createRequestSaga = <R, S, F, M extends RequestCommonMeta>(
+  requestAction: {
     TYPE: string;
-    request: ActionMetaPayload<R, M | undefined>;
-    success: ActionMetaPayload<S, M | undefined>;
-    failure: ActionMetaPayload<AxiosResponse, M | undefined>;
+    request: ActionMetaPayload<R, M>;
+    success: ActionMetaPayload<S, M>;
+    failure: ActionMetaPayload<F, M>;
   },
   requestCall: (...args: any[]) => any,
 ) => {
-  return function* (action: PromiseAction<R, S, M>) {
+  return function* (action: PromiseAction<R, S, F, M>) {
     const actionList = action.meta?.actionList;
     try {
-      yield put(fetchStatusAction.requestFetchStatus({ type: actionCreator.TYPE, actionList }));
+      yield put(fetchStatusAction.requestFetchStatus({ type: requestAction.TYPE, actionList }));
       const { data }: AxiosResponse<S> = yield call(requestCall, action.payload);
-      yield put(actionCreator.success(data, action.meta));
-      yield put(fetchStatusAction.successFetchStatus({ type: actionCreator.TYPE, response: data, actionList }));
+      yield put(requestAction.success(data, action.meta));
+      yield put(fetchStatusAction.successFetchStatus({ type: requestAction.TYPE, response: data, actionList }));
       if (action.resolve) {
-        yield call(action.resolve, data);
+        action.resolve(data);
       }
     } catch (error) {
       if (isCustomAxiosError(error)) {
-        yield put(actionCreator.failure(error.response.data, action.meta));
-        yield put(fetchStatusAction.failureFetchStatus({ type: actionCreator.TYPE, response: error, actionList }));
+        const { data }: AxiosResponse<F> = error.response;
+        yield put(requestAction.failure(data, action.meta));
+        yield put(fetchStatusAction.failureFetchStatus({ type: requestAction.TYPE, response: data, actionList }));
         if (action.reject) {
-          yield call(action.reject, error);
+          action.reject(error);
         }
       }
     }
   };
 };
+ ```
+ 
+ - `M 의 제너릭 타입`은 `RequestCommonMeta 타입`이 무조건 포함시키도록 한다.
+   - `actionList`의 기능은 [해당 이슈](https://github.com/yjkwon07/urTweet/issues/7)에서 확인
+- action[resolve | reject]은 `helper/createRequestAsyncThunk.ts` 에서 만들어준 인자 값이다.
+- error처리가 가장 고민이 큰 부분이다. => 바뀔 수 있는 가능성이 높다
+  - request: 요청한 액션에서는 F 타입을 가진 값을 전달한다.
+  - fetchStatus: 해당 error의 전체 데이터 값을 전달한다.
+	  - side-effect를 할 때, F 타입 외의 데이터가 필요할 수 있다고 판단
+  - action.reject: 해당 error의 전체 데이터 값을 전달한다.
+	  - side-effect를 할 때, F 타입 외의 데이터가 필요할 수 있다고 판단
+
+### [case1]. createRequestSaga의 requestCall 작업(action.resolve 전)
+  - 에러가 나오게 된다면 자동으로 createRequestSaga의 catch에 잡히게 된다.
+ 
+```ts
+function* watchCreatePost() {
+  yield debounce(
+    300,
+    postAction.createPostAPI.request,
+    createRequestSaga(postAction.createPostAPI, function* (action) {
+      const { data }: AxiosResponse<CreatePostRes> = yield call(requestCreatePost, action.payload);
+      yield put(addPostToMe(data.resData.id));
+      return data;
+    }),
+  );
+}
 ```
 
--  createRequestSaga에서 만든 generator 함수를 연결하는 방법
+### [case2]. createRequestSaga 작업 완료 후의 작업([action.resolve | action.reject] 후) 
 
 ```ts
 const removePostSaga = createRequestSaga(postAction.removePost, postAction.removePost.requestAPI);
@@ -154,3 +191,5 @@ function* watchRemovePost() {
   });
 }
 ```
+
+**saga의 call함수 리턴 타입은 항상 지정해줘야하는 번거로움은 여전히 해소를 못하고 있다...** [해당 이슈](https://github.com/redux-saga/redux-saga/issues/884)
