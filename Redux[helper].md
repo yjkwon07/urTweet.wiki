@@ -93,11 +93,6 @@ export const createRequestAction = <
 - 이과정에서 `fetchStatus(reducer)`의 action을 호출하여, store를 들여다보는 컴포넌트는 현재 진행중인 fetch 상태를 들여다 볼 수 있게 해야한다.
 -  위 과정은 fetch 요청에서는 무조건 필요한 플로우가 되면서,  **반복 코드가 눈에 띄게 된다.**
 - 목적 코드를 한눈에 알아볼 수 있게, 해당 과정을 `하나의 제너레이터 사가 함수`를 리턴해주는 helper 함수를 만들어 `코딩 생산성`을 높여주고자 만들었다.
-- 여기서 주목할 점은 `requestCall`매개변수로 모든 함수를 받도록 하였다.
-  - 해당 매개변수는 `제너레이터`, `promise 객체를 리턴하는 함수`를 모두 받고, **<S, F>타입을 가진 response 값을 리턴하도록 만들어주면 된다.** 
-  - 이 설정으로 request를 `[prevFetch, successCallback, FailureCallback]` 고려를 해야한다면, `제너레이러터`를 만들어서 사용한다.
-  -  `단순 api 통신`은 해당 `request Fetch 요청 함수`를 매개인자로 전달한다.
-  - 하나의 미들웨어 인터셉터 역할이라고 생각하면 더 쉽게 와닿을듯 하다.
  
 ### 코드 설명
  ```ts
@@ -139,7 +134,12 @@ export const createRequestSaga = <R, S, F, M extends RequestCommonMeta>(
   };
 };
  ```
- 
+
+ - 여기서 주목할 점은 `requestCall`매개변수로 모든 함수를 받도록 하였다.
+  - 해당 매개변수는 `제너레이터`, `promise 객체를 리턴하는 함수`를 모두 받고, **<S, F>타입을 가진 response 값을 리턴하도록 만들어주면 된다.** 
+  - 이 설정으로 request를 `[prevFetch, successCallback, FailureCallback]` 고려를 해야한다면, `제너레이러터`를 만들어서 사용한다.
+  -  `단순 api 통신`은 해당 `request Fetch 요청 함수`를 매개인자로 전달한다.
+  - 하나의 미들웨어 인터셉터 역할이라고 생각하면 더 쉽게 와닿을듯 하다.
  - `M 의 제너릭 타입`은 `RequestCommonMeta 타입`이 무조건 포함시키도록 한다.
    - `actionList`의 기능은 [해당 이슈](https://github.com/yjkwon07/urTweet/issues/7)에서 확인
 - action[resolve | reject]은 `helper/createRequestAsyncThunk.ts` 에서 만들어준 인자 값이다.
