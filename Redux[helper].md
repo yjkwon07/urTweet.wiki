@@ -49,40 +49,42 @@ export const createRequestAsyncThunk = <R, S, M>(action: ActionMetaPayload<R, M 
 ## helper/createRequestAction.ts
 
 - [전체코드](https://github.com/yjkwon07/urTweet/blob/main/front/modules/helper/createRequestAction.ts)
--  api 요청의 관한 타입명과 액션생성자를 리턴하는 helper 함수
-- requestAPI `api 함수` 포함 됨	
-	-  createRequestAction 함수를 호출할 때, requestAPI  함수 인자로 제너릭에 type을 자동 정의를 할 수 있게 위함.
-	- **컴파일 시점에서 reqeustAPI 함수가 정의됨**, 제너릭을 명시하게 되면, 컴파일 시점에 타입스크립트 정의는 사라지게됨
-	- 현재는 requestAPI만 인자로 전달해주면 코드 가독성을 높여주기 때문에 선정하게 됨 
-- requset, success, failure: `action 생성자` 함수
-- asyncTunk: `promise` 안에 dispatch 하여  `async-await` 을 할 수 있는 `action 생성자` 함수
+-  api 요청 타입이름과 액션생성자를 리턴하는 helper 함수
+
+### 코드 설명
 
 ```ts
 import { createAction } from '@reduxjs/toolkit';
-import { AxiosResponse } from 'axios';
 
 import { createRequestAsyncThunk } from './createRequestAsyncThunk';
 import { RequestCommonMeta } from './type';
 
-export const createRequestAction = <R, S, M extends RequestCommonMeta>(
+export const createRequestAction = <
+  R,
+  S,
+  F extends ErrorCommonRes = ErrorCommonRes,
+  M extends RequestCommonMeta = RequestCommonMeta,
+>(
   type: string,
-  requestAPI: (query: R) => Promise<AxiosResponse<S>>,
 ) => {
   const REQUEST = `${type}/request`;
   const SUCCESS = `${type}/success`;
-  const FAILURE = `${type}/fail`;
+  const FAILURE = `${type}/failure`;
 
   const action = {
     TYPE: type,
     request: createAction(REQUEST, (payload: R, meta?: M) => ({ payload, meta })),
     success: createAction(SUCCESS, (payload: S, meta?: M) => ({ payload, meta })),
-    failure: createAction(FAILURE, (payload: AxiosResponse, meta?: M) => ({ payload, meta })),
-    requestAPI,
+    failure: createAction(FAILURE, (payload: F, meta?: M) => ({ payload, meta })),
   };
   const asyncThunk = createRequestAsyncThunk<R, S, M>(action.request);
   return { ...action, asyncThunk };
 };
 ```
+- requset, success, failure: `action 생성자` 함수
+- asyncTunk: `promise` 안에 dispatch 하여  `async-await` 을 할 수 있는 `action 생성자` 함수
+- `F 타입`: ErrorCommonRes가 포함되도록 설정, default 또한 ErrorCommonRes
+- `M 타입`: RequestCommonMeta가 포함되도록 설정, default 또한 RequestCommonMeta
 
 ## helper/createRequestSaga.ts
 
