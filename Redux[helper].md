@@ -203,7 +203,7 @@ const removePostSaga = createRequestSaga(postAction.removePost, postAction.remov
 
 function* watchRemovePost() {
   yield takeLatest(postAction.removePost.request, function* (action) {
-    yield call(removePostSaga, action);
+    yield call(createFetchSaga(postAction.fetchCreatePost, requestCreatePost), action);
     const rootState: RootState = yield select();
     const { status, data } = rootState.FETCH_STATUS[postAction.removePost.TYPE];
     if (status === 'SUCCESS') {
