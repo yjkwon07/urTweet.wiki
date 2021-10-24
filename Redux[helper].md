@@ -1,3 +1,4 @@
+
 ## helper/type.d.ts
 
 - [전체코드](https://github.com/yjkwon07/urTweet/blob/main/front/modules/helper/type.d.ts)
@@ -8,7 +9,7 @@
 ```ts
 import { ActionCreatorWithPreparedPayload } from '@reduxjs/toolkit';
 
-import { FetchStatusActionPayload } from '@modules/fetchStatus';
+import { FetchStatusActionPayload } from '@modules/fetchStatus/@types';
 
 export interface RequestCommonMeta extends SubPartial<FetchStatusActionPayload['data'], 'actionList'> {
   keyName?: string;
@@ -16,11 +17,27 @@ export interface RequestCommonMeta extends SubPartial<FetchStatusActionPayload['
 }
 
 export type ActionMetaPayload<P, M> = ActionCreatorWithPreparedPayload<[payload: P, meta?: M], P, string>;
+
+export type PromiseAction<R, S, F, M> = {
+  payload: R;
+  meta?: M;
+  resolve?: (value: S) => void;
+  reject?: (value: CustomAxiosError<F>) => void;
+};
+
+export type FetchAction<R, S, F, M> = {
+  TYPE: string;
+  request: ActionMetaPayload<R, M>;
+  success: ActionMetaPayload<S, M>;
+  failure: ActionMetaPayload<F, M>;
+};
 ```
 
 - `RequstCommonMeta`: api call에서 이루어지는 공통으로 사용되는 meta
 	- meta의 특성은 request마다 개별적으로 구성이 될 수 있으므로, `<M extends RequstCommonMeta>` 형식으로 사용하게 됨
 - `ActionMetaPayload`: payload, meta를 사용하는 action type
+- `PromiseAction`: `createRequestAsyncThunk`에서 만들어지는 action 객체 타입
+- `FetchAction`: 해당 타입을 사용하는 변수들로 함수의 파라미터 리턴 타입을 유추하게끔 만들어주기 위해 타입 지정
 
 ## helper/createRequestAsyncThunk.ts
 
@@ -54,7 +71,7 @@ export const createRequestAsyncThunk = <R, S, M>(action: ActionMetaPayload<R, M 
 
 - [이슈 확인](https://github.com/yjkwon07/urTweet/issues/6) => **결론은 성능에서 상관없다.**
 
-## helper/createRequestAction.ts
+## helper/createFetchAction.ts
 
 - [전체코드](https://github.com/yjkwon07/urTweet/blob/main/front/modules/helper/createRequestAction.ts)
 -  api 요청 타입이름과 액션생성자를 리턴하는 helper 함수
@@ -67,7 +84,7 @@ import { createAction } from '@reduxjs/toolkit';
 import { createRequestAsyncThunk } from './createRequestAsyncThunk';
 import { RequestCommonMeta } from './type';
 
-export const createRequestAction = <
+export const createFetchAction = <
   R,
   S,
   F extends ErrorCommonRes = ErrorCommonRes,
@@ -103,37 +120,44 @@ export const createRequestAction = <
 - 목적 코드를 한눈에 알아볼 수 있게, 해당 과정을 `하나의 제너레이터 사가 함수`를 리턴해주는 helper 함수를 만들어 `코딩 생산성`을 높여주고자 만들었다.
  
 ### 코드 설명
- ```ts
-type PromiseAction<R, S, F, M> = {
-  payload: R;
-  meta?: M;
-  resolve?: (value: S) => void;
-  reject?: (value: CustomAxiosError<F>) => void;
-};
 
-export const createRequestSaga = <R, S, F, M extends RequestCommonMeta>(
-  requestAction: {
-    TYPE: string;
-    success: ActionMetaPayload<S, M>;
-    failure: ActionMetaPayload<F, M>;
-  },
-  requestCall: (...args: any[]) => any,
+```ts
+import { AxiosResponse } from 'axios';
+import { call, put } from 'redux-saga/effects';
+
+import { CustomAxiosError } from '@typings/type';
+import isCustomAxiosError from '@utils/isCustomAxiosError';
+
+import { fetchStatusAction } from '../fetchStatus';
+import { FetchAction, PromiseAction, RequestCommonMeta } from './type';
+
+export const createFetchSaga = <R, S, F, M extends RequestCommonMeta>(
+  fetchAction: FetchAction<R, S, F, M>,
+  requestCall: (query: R | never) => Promise<AxiosResponse<S>>,
+  successCall?: (data: S) => void,
+  failureCall?: (error: CustomAxiosError<F>) => void,
 ) => {
   return function* (action: PromiseAction<R, S, F, M>) {
     const actionList = action.meta?.actionList;
     try {
-      yield put(fetchStatusAction.requestFetchStatus({ type: requestAction.TYPE, actionList }));
+      yield put(fetchStatusAction.requestFetchStatus({ type: fetchAction.TYPE, actionList }));
       const { data }: AxiosResponse<S> = yield call(requestCall, action.payload);
-      yield put(requestAction.success(data, action.meta));
-      yield put(fetchStatusAction.successFetchStatus({ type: requestAction.TYPE, response: data, actionList }));
+      yield put(fetchAction.success(data, action.meta));
+      yield put(fetchStatusAction.successFetchStatus({ type: fetchAction.TYPE, response: data, actionList }));
+      if (successCall) {
+        yield call(successCall, data);
+      }
       if (action.resolve) {
         action.resolve(data);
       }
     } catch (error) {
       if (isCustomAxiosError(error)) {
         const { data }: AxiosResponse<F> = error.response;
-        yield put(requestAction.failure(data, action.meta));
-        yield put(fetchStatusAction.failureFetchStatus({ type: requestAction.TYPE, response: data, actionList }));
+        yield put(fetchAction.failure(data, action.meta));
+        yield put(fetchStatusAction.failureFetchStatus({ type: fetchAction.TYPE, response: error, actionList }));
+        if (failureCall) {
+          yield call(failureCall, error);
+        }
         if (action.reject) {
           action.reject(error);
         }
@@ -145,9 +169,8 @@ export const createRequestSaga = <R, S, F, M extends RequestCommonMeta>(
 
  - 여기서 주목할 점은 `requestCall`매개변수로 모든 함수를 받도록 하였다.
    - 해당 매개변수는 `제너레이터`, `promise 객체를 리턴하는 함수`를 모두 받고, **<S, F>타입을 가진 response 값을 리턴하도록 만들어주면 된다.** 
-   - 이 설정으로 request를 `[prevFetch, successCallback, FailureCallback]` 고려를 해야한다면, `제너레이러터`를 만들어서 사용한다.
+   - 이 설정으로 request를 `[prevFetch, successCallback, FailureCallback]` 고려를 해야한다면, [successCall | failureCall] `제너레이러터`를 만들어서 사용한다.
    -  `단순 api 통신`은 해당 `request Fetch 요청 함수`를 매개인자로 전달한다.
-   - 하나의 미들웨어 인터셉터 역할이라고 생각하면 더 쉽게 와닿을듯 하다.
  - `M 의 제너릭 타입`은 `RequestCommonMeta 타입`이 무조건 포함시키도록 한다.
    - `actionList`의 기능은 [해당 이슈](https://github.com/yjkwon07/urTweet/issues/7)에서 확인
 - action[resolve | reject]은 `helper/createRequestAsyncThunk.ts` 에서 만들어준 인자 값이다.
@@ -165,11 +188,9 @@ export const createRequestSaga = <R, S, F, M extends RequestCommonMeta>(
 function* watchCreatePost() {
   yield debounce(
     300,
-    postAction.createPostAPI.request,
-    createRequestSaga(postAction.createPostAPI, function* (action) {
-      const { data }: AxiosResponse<CreatePostRes> = yield call(requestCreatePost, action.payload);
-      yield put(addPostToMe(data.resData.id));
-      return data;
+    postAction.fetchCreatePost.request,
+    createFetchSaga(postAction.fetchCreatePost, requestCreatePost, function* (data) {
+      yield put(userAction.addPostToMe(data.resData.id));
     }),
   );
 }
