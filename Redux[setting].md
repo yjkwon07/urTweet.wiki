@@ -10,7 +10,6 @@
 
 ```ts
 const reducer = combineReducers({
-  [SEARCH_FILTER]: searchFilterReducer,
   [FETCH_STATUS]: fetchStatusReducer,
   [USER]: userReducer,
   [POST]: postReducer,
@@ -133,6 +132,7 @@ export default wrapper.withRedux(App);
 
 - [전체 코드](https://github.com/yjkwon07/urTweet/blob/main/front/typings/redux.d.ts)
 - redux는 타입스크립트가 내장되어 있지만, helper 함수 혹은, next-redux-wrapper로 추가 타입을 지정 해야할때, 전역으로 관리되는 type을 하나의 파일에서 지정한다.
+- [Dispatch 타입 해당 이슈](https://github.com/yjkwon07/urTweet/issues/2)
 
 ```ts
 import { ThunkAction } from '@reduxjs/toolkit';
